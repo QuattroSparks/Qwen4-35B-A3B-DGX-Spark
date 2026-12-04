@@ -1,0 +1,53 @@
+{
+  "hardware": "1x NVIDIA DGX Spark (GB10, sm_121, 128 GB unified LPDDR5X, 273 GB/s)",
+  "date": "2026-12-04",
+  "engine": "Basalt v0.6.2 (jesdga95/basalt @ 8d6b695, -DBASALT_MODELS=qwen4exp, sm_121)",
+  "checkpoint": "RadixArk/Qwen4-35B-A3B-NVFP4",
+  "drafter_embedded": "RadixArk/Qwen4-35B-A3B-Dflash2",
+  "kv_cache": "int8",
+  "max_context": 262144,
+  "sampling": { "temperature": 1.0, "top_p": 0.95, "top_k": 20, "thinking": true },
+  "sparkdash": {
+    "basalt_mtp_spec8": {
+      "prefill_cold_3samples": {
+        "8k":  { "prompt_tokens": 8242,  "prefill_tps": 3965.36, "ttft_s": 2.11 },
+        "16k": { "prompt_tokens": 16435, "prefill_tps": 4281.84, "ttft_s": 3.88 },
+        "32k": { "prompt_tokens": 32815, "prefill_tps": 4353.91, "ttft_s": 7.59 }
+      },
+      "decode_prose_512tok": {
+        "c1": { "aggregate_tps": 97.81, "stream_tps": 97.81, "ttft_ms": 216.31 },
+        "c4": { "aggregate_tps": 151.40, "stream_tps": 40.10, "ttft_ms": 2164.65 }
+      },
+      "decode_code_512tok": {
+        "c1": { "aggregate_tps": 135.73, "stream_tps": 135.73, "ttft_ms": 252.59 },
+        "c4": { "aggregate_tps": 171.57, "stream_tps": 46.53, "ttft_ms": 933.70 }
+      }
+    },
+    "basalt_dflash2": {
+      "decode_prose_512tok": {
+        "c1": { "aggregate_tps": 87.56, "stream_tps": 87.56, "ttft_ms": 211.53 },
+        "c4": { "aggregate_tps": 144.63, "stream_tps": 36.66, "ttft_ms": 929.84 }
+      },
+      "decode_code_512tok": {
+        "c1": { "aggregate_tps": 113.46, "stream_tps": 113.46, "ttft_ms": 496.79 },
+        "c4": { "aggregate_tps": 142.63, "stream_tps": 37.76, "ttft_ms": 825.53 }
+      }
+    },
+    "vllm_day0_mtp1_reference": {
+      "image": "vllm/vllm-openai:qwen4",
+      "prefill_cold_3samples": {
+        "8k":  { "prompt_tokens": 8242,  "prefill_tps": 4369.3, "ttft_s": 2.06 },
+        "16k": { "prompt_tokens": 16432, "prefill_tps": 4095.4, "ttft_s": 4.19 },
+        "32k": { "prompt_tokens": 32816, "prefill_tps": 3946.5, "ttft_s": 8.49 }
+      },
+      "decode_prose_512tok": {
+        "c1": { "aggregate_tps": 47.6, "stream_tps": 47.6 },
+        "c4": { "aggregate_tps": 136.9, "stream_tps": 34.9 }
+      },
+      "decode_code_512tok": {
+        "c1": { "aggregate_tps": 48.0, "stream_tps": 48.0 },
+        "c4": { "aggregate_tps": 143.7, "stream_tps": 37.1 }
+      }
+    }
+  }
+}
