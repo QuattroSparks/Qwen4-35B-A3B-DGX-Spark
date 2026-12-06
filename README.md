@@ -83,6 +83,21 @@ EXTRA_ARGS="--reasoning-budget-tokens 8000" ./start.sh
 
 > **Security note**: `start.sh` binds to `127.0.0.1:8000` by default. Only pass `HOST=0.0.0.0` on a private/trusted network (or add `EXTRA_ARGS="--api-key YOUR_KEY"`).
 
+### Optional: Looped Reasoning (`Looped-Qwen4-35B-A3B`, Untested on Spark)
+
+- **Basalt status:** Native `--loop-adapter` support for [`sliderforthewin/Looped-Qwen4-35B-A3B`](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) (MIT, Jason Titus — loops layers `L12..27` for `T=2` or `T=3` passes over untouched base weights with zero layer LoRAs; upstream H100 FP8 paired scorecard reports `+18.33 pp` on LiveCodeBench v6, `+12.12 pp` on LCB Hard, `+6.67 pp` on AIME 2024, and `+3.33 pp` on BFCL at `T=3`) is **not yet implemented in Basalt** (tracked upstream in [`jesdga95/basalt#1512`](https://github.com/jesdga95/basalt/issues/1512)).
+- **vLLM plugin path (`start-vllm-looped.sh` — untested here):** If you want recurrent-depth `T=2`/`T=3` (plus optional `LoopCD`) on DGX Spark today, [`start-vllm-looped.sh`](start-vllm-looped.sh) wraps `vllm/vllm-openai:qwen4` with Jason Titus's zero-fork [`vllm_looped_qwen38`](https://github.com/jasontitus/loopedqwen) plugin and `ckpt_best_alesha_v3.safetensors` over `Qwen/Qwen4-35B-A3B-FP8`:
+
+```bash
+# Optional experimental vLLM looped server (untested on DGX Spark GB10 here)
+./start-vllm-looped.sh                  # T=3 pure recurrence on http://127.0.0.1:8000/v1
+LOOP_PASSES=2 ./start-vllm-looped.sh    # T=2 faster compromise
+LOOP_CD_OMEGA=0.15 ./start-vllm-looped.sh  # T=3 + LoopCD-Hidden
+docker rm -f qwen4-vllm-looped          # stop container
+```
+
+> Expect lower single-stream decode speed than Basalt (`~1.8×` more layer applications at `T=3`, plus vLLM's BF16 dense/head bandwidth overhead on GB10), in exchange for the recurrent-depth reasoning lift.
+
 ### Smoke Test (OpenAI-Compatible API)
 
 ```bash
@@ -151,6 +166,7 @@ curl -s http://127.0.0.1:8000/v1/chat/completions \
 | Full 1M context (`CONTEXT=1048576`) | **Untested here** | Supported upstream by Basalt; verified up to 220K live context in 262K mode |
 | Vision/video (`--vision dynamic`) | **Untested here** | Vision `mmproj` is packed by `build.sh`; add `EXTRA_ARGS="--vision dynamic"` |
 | `--ple-io ram` (pin Q8_0 PLE in RAM) | **Untested here** | Default NVMe direct I/O already delivers 3,965–4,354 tok/s prefill |
+| `start-vllm-looped.sh` (`Looped-Qwen4-35B-A3B` via `vllm/vllm-openai:qwen4` + `vllm_looped_qwen38`) | **Untested here** | Optional recurrent-depth `T=2`/`T=3` (+ `LoopCD`) launcher; not deployed or benchmarked on DGX Spark here. Basalt native loop support is tracked in [`jesdga95/basalt#1512`](https://github.com/jesdga95/basalt/issues/1512). |
 
 ## Credits & Deepest Acknowledgements
 
@@ -159,6 +175,7 @@ curl -s http://127.0.0.1:8000/v1/chat/completions \
 - **[Jesús Gulfo (`jesdga95`) — Basalt](https://github.com/jesdga95/basalt)** ([basalt.jgulfo.com](https://basalt.jgulfo.com) · [GitHub Sponsors](https://github.com/sponsors/jesdga95)) — creator of the entire native `sm_121` CUDA inference engine (`v0.6.2`, commit `8d6b695`), converter, zero-doorbell CUDA graphs, elastic `int8` KV pool, verbatim RadixArk NVFP4 expert execution, pruned MTP draft vocabulary, embedded DFlash2 drafter support, and OpenAI/Anthropic server frontend.
 - **[Qwen Team (Alibaba Cloud)](https://huggingface.co/Qwen/Qwen4-35B-A3B)** — creators of `Qwen/Qwen4-35B-A3B` (Apache 2.0), the hybrid GDN + QSA + PLE architecture, native 1M context, MTP layer, and official `encoding_qwen4.py` protocol.
 - **[RadixArk](https://huggingface.co/RadixArk)** — creators of the calibrated NVFP4 checkpoint ([`RadixArk/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)) and DFlash 2 block drafter ([`RadixArk/Qwen4-35B-A3B-Dflash2`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)).
+- **[Jason Titus (`@sliderforthewin` / `jasontitus`)](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B)** — creator of [`Looped-Qwen4-35B-A3B`](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) (MIT), the open-channel pure-recurrence adapter (`ckpt_best_alesha_v3.safetensors`) and zero-fork [`vllm_looped_qwen38`](https://github.com/jasontitus/loopedqwen) CUDA plugin ([`loopedqwen-next`](https://github.com/jasontitus/loopedqwen-next)).
 - **[Mia's AI Lab (`MiaAI-Lab`)](https://github.com/MiaAI-Lab)** ([GitHub Sponsors](https://github.com/sponsors/MiaAI-Lab) · [@MiaAI_lab](https://x.com/MiaAI_lab)) — creators of **SparkDash**, the DGX Spark monitoring & native Decode/Prefill benchmark suite used for every speed measurement and screenshot in this repository.
 - **[vLLM](https://github.com/vllm-project/vllm)**, **[SGLang / LMSYS](https://github.com/sgl-project/sglang)**, **[FlashInfer](https://github.com/flashinfer-ai/flashinfer)**, **[ggml / `llama.cpp`](https://github.com/ggml-org/llama.cpp)**, **[NVIDIA CUDA / ModelOpt](https://developer.nvidia.com/cuda-toolkit)**, and **[Mario Zechner / `pi-mono`](https://github.com/badlogic/pi-mono)**.
 

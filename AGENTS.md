@@ -83,6 +83,7 @@ Always configure clients with Qwen4-35B-A3B's official `generation_config.json` 
   - `--vision dynamic` image/video workloads
   - `--ple-io ram` (pinning the Q8_0 PLE table in unified RAM instead of direct NVMe I/O)
   - Multi-GPU / discrete RTX 50-series cards
+  - Optional [`start-vllm-looped.sh`](start-vllm-looped.sh) (`sliderforthewin/Looped-Qwen4-35B-A3B` via `vllm/vllm-openai:qwen4` + `vllm_looped_qwen38`): provided as an untested experimental launcher for recurrent-depth `T=2`/`T=3` (+ optional `LoopCD`) reasoning while Basalt native loop support is tracked upstream in [`jesdga95/basalt#1512`](https://github.com/jesdga95/basalt/issues/1512). Do **not** pass `--loop-adapter` to `basalt serve`.
 
 ## Security & Privacy Rules
 

@@ -29,7 +29,12 @@ Special thanks to **RadixArk** for two breakthroughs that make Qwen4-35B-A3B bot
 - **[`RadixArk/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4)** — calibrated NVFP4 routed experts (achieving KLD `0.0196`, median `0.0027`, Top-1 `95.69%`, and PPL ratio `1.0009` vs BF16, and matching BF16 identically on AIME 2025).
 - **[`RadixArk/Qwen4-35B-A3B-Dflash2`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)** — the 0.8 GB DFlash 2 block speculative drafter embedded directly into the `.basalt` pack for instant `DRAFTER=dflash2` switching.
 
-### 4. Mia's AI Lab (`MiaAI-Lab` / `@MiaAI_lab`) — Creators of SparkDash
+### 4. Jason Titus (`@sliderforthewin` / `jasontitus`) — Creator of [`Looped-Qwen4-35B-A3B`](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) & [`loopedqwen`](https://github.com/jasontitus/loopedqwen)
+Huge thanks to **Jason Titus** for training and open-sourcing the **`Looped-Qwen4-35B-A3B`** open-channel pure-recurrence adapter under the MIT License (`0` layer LoRAs, `100%` untouched base weights, `T=2`/`T=3` middle-layer recurrence on `L12..27` + optional `LoopCD-Hidden`) along with the zero-fork `vllm_looped_qwen38` CUDA plugin and Qwen4 vLLM optimization playbook:
+- **Adapter Checkpoint:** [huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B)
+- **Plugin & Trainer:** [github.com/jasontitus/loopedqwen](https://github.com/jasontitus/loopedqwen) · [github.com/jasontitus/loopedqwen-next](https://github.com/jasontitus/loopedqwen-next)
+
+### 5. Mia's AI Lab (`MiaAI-Lab` / `@MiaAI_lab`) — Creators of SparkDash
 Heartfelt thanks to **Mia's AI Lab** for creating **SparkDash**, the DGX Spark monitoring and native Decode/Prefill benchmarking suite used for every speed table and benchmark box screenshot in this repository, and for their tireless open-source work advancing the DGX Spark GB10 community:
 - **GitHub:** [github.com/MiaAI-Lab](https://github.com/MiaAI-Lab)
 - **Support / Follow:** [GitHub Sponsors](https://github.com/sponsors/MiaAI-Lab) · [X (`@MiaAI_lab`)](https://x.com/MiaAI_lab)
@@ -48,6 +53,6 @@ Heartfelt thanks to **Mia's AI Lab** for creating **SparkDash**, the DGX Spark m
 
 ## Non-Affiliation Notice & Licenses
 
-- This repository is an independent, unofficial community recipe. It is **not affiliated with, sponsored by, or endorsed by** Jesús Gulfo, Alibaba Cloud / Qwen, RadixArk, Mia's AI Lab, NVIDIA, vLLM, LMSYS, or `pi-mono`.
-- The wrapper scripts (`build.sh`, `start.sh`, `stop.sh`) and documentation in this repository are released under the [MIT License](LICENSE).
-- `Qwen/Qwen4-35B-A3B`, `RadixArk/Qwen4-35B-A3B-NVFP4`, `RadixArk/Qwen4-35B-A3B-Dflash2`, and `jesdga95/basalt` (including its `THIRD_PARTY_LICENSES`) remain strictly governed by their respective upstream licenses.
+- This repository is an independent, unofficial community recipe. It is **not affiliated with, sponsored by, or endorsed by** Jesús Gulfo, Alibaba Cloud / Qwen, RadixArk, Jason Titus (`sliderforthewin`), Mia's AI Lab, NVIDIA, vLLM, LMSYS, or `pi-mono`.
+- The wrapper scripts (`build.sh`, `start.sh`, `stop.sh`, `start-vllm-looped.sh`) and documentation in this repository are released under the [MIT License](LICENSE).
+- `Qwen/Qwen4-35B-A3B`, `RadixArk/Qwen4-35B-A3B-NVFP4`, `RadixArk/Qwen4-35B-A3B-Dflash2`, `sliderforthewin/Looped-Qwen4-35B-A3B`, `jasontitus/loopedqwen`, and `jesdga95/basalt` (including its `THIRD_PARTY_LICENSES`) remain strictly governed by their respective upstream licenses.
