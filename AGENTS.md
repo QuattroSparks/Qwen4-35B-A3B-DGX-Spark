@@ -1,6 +1,6 @@
 # AGENTS.md — Automated Installation & Operations Runbook
 
-This file is written for AI coding agents (Claude Code, Codex, `pi`, Antigravity, etc.) pointed at this repository to install and verify **Qwen4-35B-A3B** (`RadixArk/Qwen4-35B-A3B-NVFP4` + `MTP --spec 8` and embedded `RadixArk/Qwen4-35B-A3B-Dflash2`) on **1× NVIDIA DGX Spark (GB10 `sm_121`, 128 GB unified memory)** using **Basalt `v0.6.2`**.
+This file is written for AI coding agents (Claude Code, Codex, `pi`, Antigravity, etc.) pointed at this repository to install and verify **Qwen4-35B-A3B** (`RadixArk/Qwen4-35B-A3B-NVFP4` + embedded `RadixArk/Qwen4-35B-A3B-Dflash2` and `MTP --spec 8`) on **1× NVIDIA DGX Spark (GB10 `sm_121`, 128 GB unified memory)** using **Basalt `v0.7.0+` (`c4beef5`)**.
 
 ## One-Shot Agent Execution Checklist
 
@@ -23,11 +23,11 @@ If port `8000` is already in use (`ss -tlnH | grep ':8000'`), either stop the pr
 ./build.sh
 ```
 What `./build.sh` does automatically (idempotent):
-1. Clones `https://github.com/jesdga95/basalt.git` pinned to tested commit `8d6b695` (`v0.6.2`).
+1. Clones `https://github.com/jesdga95/basalt.git` pinned to tested commit `c4beef5` (`v0.7.0+`).
 2. Compiles `basalt/bin/basalt` natively for `sm_121` (`-DCMAKE_CUDA_ARCHITECTURES=121 -DBASALT_MODELS=qwen4exp`).
 3. Creates `./venv` and installs `basalt/requirements.txt` + `safetensors`, `ml-dtypes`, `huggingface_hub` (uses `uv` if present, else `pip`).
 4. Downloads `RadixArk/Qwen4-35B-A3B-NVFP4` (~47 GB) and `RadixArk/Qwen4-35B-A3B-Dflash2` (~0.8 GB) via HuggingFace cache.
-5. Packs `Qwen4-35B-A3B-RadixArk-NVFP4.basalt` (~44 GB) with RadixArk's NVFP4 routed experts verbatim, Q6_K/Q8_0 dense & 248K `lm_head`, Q8_0 PLE, vision `mmproj`, MTP + `mtp/draft_vocab`, and embedded DFlash2.
+5. Packs `Qwen4-35B-A3B-RadixArk-NVFP4.basalt` (**~32.0 GiB** one-copy format) with RadixArk's NVFP4 routed experts verbatim, `dense_i8` INT8 dense projections, `hc_fp8` FP8 hyper-connections, `head_i8` INT8 248K `lm_head`, `IQ4_NL` PLE table (10.7 GiB), vision `mmproj`, MTP + `mtp/draft_vocab`, and embedded DFlash2.
 
 ### Step 3 — Start the Server
 ```bash
@@ -35,10 +35,12 @@ What `./build.sh` does automatically (idempotent):
 ```
 Defaults:
 - `HOST=127.0.0.1` (loopback only — safe default), `PORT=8000`
-- `DRAFTER=mtp` (`--spec 8` + pruned draft vocab; fastest on GB10 for prose, code & reasoning)
+- `DRAFTER=dflash2` (embedded RadixArk DFlash2 block drafter — fastest prefill & multi-stream decode on GB10)
+- `PREFILL=32768`, `PLE_IO=ram` (dedicated prompt buffers + RAM-pinned `IQ4_NL` PLE table)
 - `KV=int8`, `CONTEXT=262144`, `MAX_RUNNING=16`
 - Optional overrides:
-  - `DRAFTER=dflash2 ./start.sh` (embedded RadixArk DFlash2 block drafter — faster on rigid JSON/structured output)
+  - `DRAFTER=mtp ./start.sh` (built-in MTP `--spec 8` + mapped draft vocab)
+  - `PLE_IO=direct ./start.sh` (stream PLE from NVMe instead of pinning 10.7 GiB in RAM)
   - `CONTEXT=1048576 ./start.sh` (full 1M native context)
   - `EXTRA_ARGS="--reasoning-budget-tokens 8000" ./start.sh` (hard server-side thinking cap per turn)
   - `EXTRA_ARGS="--vision dynamic" ./start.sh` (enable multimodal image/video input)
@@ -77,11 +79,10 @@ Always configure clients with Qwen4-35B-A3B's official `generation_config.json` 
 
 ## Tested vs. Untested Configurations
 
-- **Tested**: 1× NVIDIA DGX Spark (GB10 `sm_121`, 128 GB unified memory, Ubuntu 24.04 aarch64, CUDA 13.0, GCC 13.3, CMake 3.28.3), Basalt `v0.6.2` (`8d6b695`), `--kv int8`, `--max-context 262144`, `--max-running 16`, both `--drafter mtp --spec 8` and `--drafter dflash2`.
+- **Tested**: 1× NVIDIA DGX Spark (GB10 `sm_121`, 128 GB unified memory, Ubuntu 24.04 aarch64, CUDA 13.0, GCC 13.3, CMake 3.28.3), Basalt `v0.7.0+` (`c4beef5`), one-copy `dense_i8`/`hc_fp8`/`head_i8`/`IQ4_NL` pack, `--kv int8`, `--max-context 262144`, `--max-running 16`, `--prefill 32768`, `--ple-io ram`, both `--drafter dflash2` and `--drafter mtp --spec 8`.
 - **Untested here** (supported upstream by Basalt, not benchmarked in this repo):
   - `CONTEXT=1048576` under heavy multi-stream load
   - `--vision dynamic` image/video workloads
-  - `--ple-io ram` (pinning the Q8_0 PLE table in unified RAM instead of direct NVMe I/O)
   - Multi-GPU / discrete RTX 50-series cards
 
 ## Security & Privacy Rules

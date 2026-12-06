@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# Build Basalt v0.6.2 (sm_121 / DGX Spark GB10), create its Python venv, download
+# Build Basalt v0.7.0+ (c4beef5, sm_121 / DGX Spark GB10), create its Python venv, download
 # RadixArk/Qwen4-35B-A3B-NVFP4 + RadixArk/Qwen4-35B-A3B-Dflash2, and pack a single
-# self-contained .basalt file with both MTP (+ draft vocab) and DFlash2 drafters.
+# self-contained one-copy .basalt file (~32.0 GiB) with:
+#   - Calibrated RadixArk NVFP4 routed experts (verbatim)
+#   - INT8 dense projections (dense_i8) & INT8 output head (head_i8)
+#   - FP8 hyper-connections (hc_fp8)
+#   - IQ4_NL n-gram PLE table (10.7 GiB — pins cleanly in unified RAM with --ple-io ram)
+#   - Embedded RadixArk DFlash2 block drafter + built-in MTP (--spec 8 + draft vocab) + vision mmproj
 #
 # Tested on: NVIDIA DGX Spark (GB10 sm_121, 128 GB unified LPDDR5X, CUDA 13.0, Ubuntu 24.04 aarch64)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BASALT_REPO="${BASALT_REPO:-https://github.com/jesdga95/basalt.git}"
-BASALT_REF="${BASALT_REF:-8d6b695}"
+BASALT_REF="${BASALT_REF:-c4beef5}"
 BASALT_DIR="${BASALT_DIR:-$SCRIPT_DIR/basalt}"
 VENV_DIR="${VENV_DIR:-$SCRIPT_DIR/venv}"
 CUDA_ARCH="${CUDA_ARCH:-121}"
@@ -16,6 +21,13 @@ PACK="${PACK:-$SCRIPT_DIR/Qwen4-35B-A3B-RadixArk-NVFP4.basalt}"
 MODEL_REPO="${MODEL_REPO:-RadixArk/Qwen4-35B-A3B-NVFP4}"
 DRAFTER_REPO="${DRAFTER_REPO:-RadixArk/Qwen4-35B-A3B-Dflash2}"
 SKIP_DFLASH2="${SKIP_DFLASH2:-0}"
+PLE_Q="${PLE_Q:-iq4_nl}"
+WORKERS="${WORKERS:-8}"
+
+if ! command -v nvcc >/dev/null 2>&1 && [ -x /usr/local/cuda/bin/nvcc ]; then
+  export PATH="/usr/local/cuda/bin:$PATH"
+  export CUDACXX=/usr/local/cuda/bin/nvcc
+fi
 
 echo "==> [1/5] Cloning / updating Basalt ($BASALT_REF) into $BASALT_DIR"
 if [ ! -d "$BASALT_DIR/.git" ]; then
@@ -51,28 +63,58 @@ print(snapshot_download('$MODEL_REPO'))
 ")"
 echo "    model snapshot: $MODEL_DIR"
 
+DRAFTER_ARGS=()
 if [ "$SKIP_DFLASH2" != "1" ]; then
   DRAFTER_DIR="$("$VENV_DIR/bin/python" -c "
 from huggingface_hub import snapshot_download
 print(snapshot_download('$DRAFTER_REPO'))
 ")"
   echo "    dflash2 snapshot: $DRAFTER_DIR"
+  DRAFTER_ARGS=(--drafter "$DRAFTER_DIR")
 fi
 
-echo "==> [5/5] Packing $PACK"
-"$VENV_DIR/bin/python" "$BASALT_DIR/tools/convert/convert.py" \
+echo "==> [5/5] Packing $PACK (one-copy dense_i8 + hc_fp8 + head_i8 + ple=${PLE_Q})"
+TMP_DIR="$SCRIPT_DIR/.pack-tmp"
+rm -rf "$TMP_DIR"
+mkdir -p "$TMP_DIR"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+CONV="$BASALT_DIR/tools/convert/convert.py"
+PY="$VENV_DIR/bin/python"
+
+"$PY" "$CONV" \
   --checkpoint "$MODEL_DIR" \
-  --out "$PACK" \
+  --out "$TMP_DIR/base.basalt" \
+  --ple-q "$PLE_Q" \
+  --workers "$WORKERS" \
   --name "Qwen4-35B-A3B-Basalt" \
   --force
 
-if [ "$SKIP_DFLASH2" != "1" ]; then
-  mkdir -p "$SCRIPT_DIR/undo"
-  "$VENV_DIR/bin/python" "$BASALT_DIR/tools/convert/convert.py" \
-    --drafter "$DRAFTER_DIR" \
-    --into "$PACK" \
-    --undo-dir "$SCRIPT_DIR/undo"
-fi
+"$PY" "$CONV" \
+  --checkpoint "$MODEL_DIR" \
+  --dense-i8 only \
+  --splice "$TMP_DIR/base.basalt" \
+  --out "$TMP_DIR/i8.basalt" \
+  --workers "$WORKERS" \
+  --force
+rm -f "$TMP_DIR/base.basalt"
+
+"$PY" "$CONV" \
+  --checkpoint "$MODEL_DIR" \
+  --splice "$TMP_DIR/i8.basalt" \
+  --head-i8 \
+  --hc-fp8 \
+  "${DRAFTER_ARGS[@]}" \
+  --out "$TMP_DIR/head.basalt" \
+  --workers "$WORKERS" \
+  --force
+rm -f "$TMP_DIR/i8.basalt"
+
+"$PY" "$CONV" \
+  --one-copy \
+  --splice "$TMP_DIR/head.basalt" \
+  --out "$PACK" \
+  --force
 
 echo ""
 echo "Done! Packed model: $PACK ($(du -h "$PACK" | awk '{print $1}'))"

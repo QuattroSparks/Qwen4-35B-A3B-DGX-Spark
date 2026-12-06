@@ -1,0 +1,49 @@
+{
+  "hardware": "1x NVIDIA DGX Spark (GB10, sm_121, 128 GB unified LPDDR5X, 273 GB/s)",
+  "date": "2026-12-06",
+  "engine": "Basalt v0.7.0+main (jesdga95/basalt @ c4beef5, -DBASALT_MODELS=qwen4exp, sm_121)",
+  "checkpoint": "RadixArk/Qwen4-35B-A3B-NVFP4 (one-copy pack: dense_i8 + hc_fp8 + head_i8 + IQ4_NL PLE, 32.0 GiB)",
+  "drafter_embedded": "RadixArk/Qwen4-35B-A3B-Dflash2",
+  "kv_cache": "int8",
+  "max_context": 262144,
+  "ple_io": "ram",
+  "prefill_chunk": 32768,
+  "memory_loaded_gib": 19.6,
+  "ple_ram_gib": 10.7,
+  "kv_pool_gib": 48.3,
+  "ram_available_gib": 60,
+  "sampling": { "temperature": 1.0, "top_p": 0.95, "top_k": 20, "thinking": true },
+  "benchmarks": {
+    "dflash2_prefill32768_pleram": {
+      "prefill_cold": {
+        "4k":   { "prompt_tokens": 4017,   "prefill_tps": 6034.4, "ttft_s": 0.666, "note": "measured at --prefill 16384" },
+        "8k":   { "prompt_tokens": 7935,   "prefill_tps": 6544.4, "ttft_s": 1.212, "prefill16384_tps": 6617.8 },
+        "16k":  { "prompt_tokens": 15912,  "prefill_tps": 6784.0, "ttft_s": 2.346 },
+        "32k":  { "prompt_tokens": 32140,  "prefill_tps": 6761.2, "ttft_s": 4.754 },
+        "64k":  { "prompt_tokens": 64350,  "prefill_tps": 6621.4, "ttft_s": 9.719 },
+        "128k": { "prompt_tokens": 131045, "prefill_tps": 6286.1, "ttft_s": 20.847 },
+        "256k": { "prompt_tokens": 249481, "prefill_tps": 5371.0, "ttft_s": 46.45, "note": "measured at --prefill 16384" }
+      },
+      "decode_prose_512tok": {
+        "c1": { "aggregate_tps": 86.3,  "stream_tps": 89.4, "ttft_ms": 199.9 },
+        "c2": { "aggregate_tps": 129.7, "stream_tps": 70.0, "ttft_ms": 316.1 },
+        "c4": { "aggregate_tps": 179.5, "stream_tps": 51.2, "ttft_ms": 655.0 },
+        "c8": { "aggregate_tps": 255.7, "stream_tps": 37.3, "ttft_ms": 1340.7 }
+      },
+      "decode_code_512tok": {
+        "c1": { "aggregate_tps": 129.5, "stream_tps": 138.5, "ttft_ms": 255.9 },
+        "c2": { "aggregate_tps": 151.5, "stream_tps": 83.5,  "ttft_ms": 443.2 },
+        "c4": { "aggregate_tps": 216.9, "stream_tps": 61.8,  "ttft_ms": 887.8 },
+        "c8": { "aggregate_tps": 283.8, "stream_tps": 43.9,  "ttft_ms": 1571.8 }
+      }
+    },
+    "prefill_sweep_11k_23k_46k": {
+      "mtp_chunk2048_direct":    { "11k": 4770.9, "23k": 5070.7, "46k": 5221.6 },
+      "mtp_chunk4096_ram":       { "11k": 5505.4, "23k": 5537.3, "46k": 5660.5 },
+      "mtp_chunk8192_direct":    { "11k": 5343.7, "23k": 5623.9, "46k": 5863.6 },
+      "mtp_chunk8192_ram":       { "11k": 5614.5, "23k": 5687.1, "46k": 5847.6 },
+      "mtp_chunk16384_ram":      { "11k": 5694.3, "23k": 5751.6, "46k": 5944.0 },
+      "dflash2_chunk8192_ram":   { "11k": 6443.4, "23k": 6599.4, "46k": 6537.6 }
+    }
+  }
+}

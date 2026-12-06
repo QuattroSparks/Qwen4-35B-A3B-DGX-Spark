@@ -1,36 +1,58 @@
 {
   "hardware": "1x NVIDIA DGX Spark (GB10, sm_121, 128 GB unified LPDDR5X, 273 GB/s)",
-  "date": "2026-12-04",
-  "engine": "Basalt v0.6.2 (jesdga95/basalt @ 8d6b695, -DBASALT_MODELS=qwen4exp, sm_121)",
-  "checkpoint": "RadixArk/Qwen4-35B-A3B-NVFP4",
+  "date": "2026-12-06",
+  "engine": "Basalt v0.7.0+ (jesdga95/basalt @ c4beef5, -DBASALT_MODELS=qwen4exp, sm_121)",
+  "checkpoint": "RadixArk/Qwen4-35B-A3B-NVFP4 (one-copy pack: dense_i8 + hc_fp8 + head_i8 + IQ4_NL PLE, 32.0 GiB)",
   "drafter_embedded": "RadixArk/Qwen4-35B-A3B-Dflash2",
   "kv_cache": "int8",
   "max_context": 262144,
+  "prefill_chunk": 32768,
+  "ple_io": "ram",
   "sampling": { "temperature": 1.0, "top_p": 0.95, "top_k": 20, "thinking": true },
   "sparkdash": {
-    "basalt_mtp_spec8": {
+    "basalt_v070_dflash2": {
+      "prefill_cold": {
+        "8k":  { "prompt_tokens": 8242,  "prefill_tps": 6954.1, "ttft_s": 1.21, "cached_tokens": 0, "samples": "3/3" },
+        "16k": { "prompt_tokens": 16434, "prefill_tps": 6955.0, "ttft_s": 2.39, "cached_tokens": 0, "samples": "3/3" },
+        "32k": { "prompt_tokens": 32816, "prefill_tps": 6807.2, "ttft_s": 4.87, "cached_tokens": 0, "samples": "3/3" },
+        "64k": { "prompt_tokens": 65585, "prefill_tps": 6631.5, "ttft_s": 9.96, "cached_tokens": 0, "samples": "2/2" }
+      },
+      "decode_prose_512tok": {
+        "c1": { "aggregate_tps": 100.0, "stream_tps": 100.0, "ttft_ms": 249.5 },
+        "c4": { "aggregate_tps": 209.5, "stream_tps": 55.0,  "ttft_ms": 1014.2 },
+        "c8": { "aggregate_tps": 288.2, "stream_tps": 38.1,  "ttft_ms": 1950.8 }
+      },
+      "decode_code_512tok": {
+        "c1": { "aggregate_tps": 156.5, "stream_tps": 156.5, "ttft_ms": 185.2 },
+        "c4": { "aggregate_tps": 243.4, "stream_tps": 75.4,  "ttft_ms": 450.3 },
+        "c8": { "aggregate_tps": 328.5, "stream_tps": 52.7,  "ttft_ms": 946.5 }
+      }
+    },
+    "basalt_v062_mtp_spec8_historical": {
+      "engine": "Basalt v0.6.2 (8d6b695)",
       "prefill_cold_3samples": {
         "8k":  { "prompt_tokens": 8242,  "prefill_tps": 3965.36, "ttft_s": 2.11 },
         "16k": { "prompt_tokens": 16435, "prefill_tps": 4281.84, "ttft_s": 3.88 },
         "32k": { "prompt_tokens": 32815, "prefill_tps": 4353.91, "ttft_s": 7.59 }
       },
       "decode_prose_512tok": {
-        "c1": { "aggregate_tps": 97.81, "stream_tps": 97.81, "ttft_ms": 216.31 },
+        "c1": { "aggregate_tps": 97.81,  "stream_tps": 97.81, "ttft_ms": 216.31 },
         "c4": { "aggregate_tps": 151.40, "stream_tps": 40.10, "ttft_ms": 2164.65 }
       },
       "decode_code_512tok": {
         "c1": { "aggregate_tps": 135.73, "stream_tps": 135.73, "ttft_ms": 252.59 },
-        "c4": { "aggregate_tps": 171.57, "stream_tps": 46.53, "ttft_ms": 933.70 }
+        "c4": { "aggregate_tps": 171.57, "stream_tps": 46.53,  "ttft_ms": 933.70 }
       }
     },
-    "basalt_dflash2": {
+    "basalt_v062_dflash2_historical": {
+      "engine": "Basalt v0.6.2 (8d6b695)",
       "decode_prose_512tok": {
-        "c1": { "aggregate_tps": 87.56, "stream_tps": 87.56, "ttft_ms": 211.53 },
+        "c1": { "aggregate_tps": 87.56,  "stream_tps": 87.56, "ttft_ms": 211.53 },
         "c4": { "aggregate_tps": 144.63, "stream_tps": 36.66, "ttft_ms": 929.84 }
       },
       "decode_code_512tok": {
         "c1": { "aggregate_tps": 113.46, "stream_tps": 113.46, "ttft_ms": 496.79 },
-        "c4": { "aggregate_tps": 142.63, "stream_tps": 37.76, "ttft_ms": 825.53 }
+        "c4": { "aggregate_tps": 142.63, "stream_tps": 37.76,  "ttft_ms": 825.53 }
       }
     },
     "vllm_day0_mtp1_reference": {
@@ -41,11 +63,11 @@
         "32k": { "prompt_tokens": 32816, "prefill_tps": 3946.5, "ttft_s": 8.49 }
       },
       "decode_prose_512tok": {
-        "c1": { "aggregate_tps": 47.6, "stream_tps": 47.6 },
+        "c1": { "aggregate_tps": 47.6,  "stream_tps": 47.6 },
         "c4": { "aggregate_tps": 136.9, "stream_tps": 34.9 }
       },
       "decode_code_512tok": {
-        "c1": { "aggregate_tps": 48.0, "stream_tps": 48.0 },
+        "c1": { "aggregate_tps": 48.0,  "stream_tps": 48.0 },
         "c4": { "aggregate_tps": 143.7, "stream_tps": 37.1 }
       }
     }
