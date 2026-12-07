@@ -1,0 +1,77 @@
+{
+  "hardware": "1x NVIDIA DGX Spark (GB10, sm_121, 128 GB unified LPDDR5X, 273 GB/s)",
+  "date": "2026-12-07",
+  "engine": "Basalt v0.7.1+ (jesdga95/basalt @ 8935b540, -DBASALT_MODELS=qwen4exp, sm_121)",
+  "memory_footprint": {
+    "weights_loaded_gib": 19.6,
+    "weights_cuda0_gib": 19.1,
+    "weights_ram_gib": 0.5,
+    "ple_iq4nl_ram_gib": 10.7,
+    "ple_q8_ram_gib": 20.3,
+    "kv_pool_elastic_max_gib": 48.3,
+    "conversation_cache_mib": 8192,
+    "ram_available_iq4nl_gib": 58,
+    "ram_available_q8ple_gib": 49
+  },
+  "extended_cold_prefill_v071_pf32k": {
+    "128k": { "prompt_tokens": 121642, "prefill_tps": 6331.7, "ttft_s": 19.21 },
+    "229k": { "prompt_tokens": 229169, "prefill_tps": 5797.0, "ttft_s": 39.53 }
+  },
+  "controlled_5config_sweep": {
+    "jesdga_iq4nl_pf32k_dflash2": {
+      "pack": "jesdga/Qwen4-35B-A3B-Basalt (GPTQ NVFP4 + signed IQ4_NL, 32.0 GiB)",
+      "ram_available_gib": 58,
+      "prefill_cold_tps": { "8k": 6398.8, "16k": 6778.1, "32k": 6746.6, "64k": 6625.6 },
+      "decode_str_tps": {
+        "code_t0_nothink_c1": 165.5,
+        "json_t0_nothink_c1": 130.4,
+        "json_t0_nothink_c2_agg": 193.6,
+        "json_t0_nothink_c2_str": 108.9
+      }
+    },
+    "jesdga_iq4nl_pf64k_dflash2": {
+      "pack": "jesdga/Qwen4-35B-A3B-Basalt (GPTQ NVFP4 + signed IQ4_NL, 32.0 GiB)",
+      "ram_available_gib": 58,
+      "prefill_cold_tps": { "8k": 6436.3, "16k": 6812.2, "32k": 6744.9, "64k": 6627.1 },
+      "decode_str_tps": {
+        "code_t0_nothink_c1": 165.7,
+        "json_t0_nothink_c1": 130.3,
+        "json_t0_nothink_c2_agg": 194.7,
+        "json_t0_nothink_c2_str": 109.3
+      }
+    },
+    "radixark_q8ple_pf32k_dflash2": {
+      "pack": "RadixArk/Qwen4-35B-A3B-NVFP4 + Q8_0 PLE (41.6 GiB)",
+      "ram_available_gib": 49,
+      "prefill_cold_tps": { "8k": 6504.1, "16k": 6696.3, "32k": 6756.2, "64k": 6626.3 },
+      "decode_str_tps": {
+        "code_t0_nothink_c1": 161.1,
+        "json_t0_nothink_c1": 113.3,
+        "json_t0_nothink_c2_agg": 171.3,
+        "json_t0_nothink_c2_str": 98.2
+      }
+    },
+    "radixark_iq4nl_pf32k_dflash2": {
+      "pack": "RadixArk/Qwen4-35B-A3B-NVFP4 + signed IQ4_NL PLE (32.0 GiB)",
+      "ram_available_gib": 58,
+      "prefill_cold_tps": { "8k": 6468.2, "16k": 6730.0, "32k": 6776.3, "64k": 6508.8 },
+      "decode_str_tps": {
+        "code_t0_nothink_c1": 166.0,
+        "json_t0_nothink_c1": 141.0,
+        "json_t0_nothink_c2_agg": 187.9,
+        "json_t0_nothink_c2_str": 107.9
+      }
+    },
+    "jesdga_iq4nl_pf32k_mtp": {
+      "pack": "jesdga/Qwen4-35B-A3B-Basalt + MTP (--spec 8)",
+      "ram_available_gib": 59,
+      "prefill_cold_tps": { "8k": 5538.7, "16k": 5754.3, "32k": 5745.5, "64k": 6060.9 },
+      "decode_str_tps": {
+        "code_t0_nothink_c1": 104.8,
+        "json_t0_nothink_c1": 98.9,
+        "json_t0_nothink_c2_agg": 127.3,
+        "json_t0_nothink_c2_str": 68.1
+      }
+    }
+  }
+}

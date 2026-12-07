@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Start Qwen4-35B-A3B (RadixArk NVFP4 + DFlash2 / MTP) on 1x NVIDIA DGX Spark (GB10, sm_121)
-# using Basalt v0.7.0+ (c4beef5, native sm_121 CUDA engine).
+# Start Qwen4-35B-A3B (Basalt v0.7.1+, 8935b540, native sm_121 CUDA engine) on 1x NVIDIA DGX Spark (GB10).
 #
 # Usage:
-#   ./start.sh                                 # http://127.0.0.1:8000/v1 (DFlash2, int8 KV, 262K ctx, prefill=32768, ple-io=ram)
+#   ./start.sh                                 # http://127.0.0.1:8000/v1 (DFlash2, int8 KV, 262K ctx, prefill=32768, ple-io=ram, 8 GiB value cache, vision=dynamic)
 #   DRAFTER=mtp ./start.sh                     # switch to built-in MTP (--spec 8 + draft vocab)
 #   PLE_IO=direct ./start.sh                   # stream PLE table from NVMe instead of pinning 10.7 GiB in RAM
+#   VISION=off ./start.sh                      # disable dynamic vision encoder
+#   CONV_CACHE_MIB=0 ./start.sh                # disable RAM conversation prefix cache
 #   CONTEXT=1048576 ./start.sh                 # full 1M native context
 #   HOST=0.0.0.0 PORT=8000 ./start.sh          # expose on LAN/Tailscale (no auth — trusted network only!)
 set -euo pipefail
@@ -14,7 +15,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export PATH="$SCRIPT_DIR/venv/bin:$PATH"
 
 BASALT="${BASALT_BIN:-$SCRIPT_DIR/basalt/bin/basalt}"
-PACK="${PACK:-$SCRIPT_DIR/Qwen4-35B-A3B-RadixArk-NVFP4.basalt}"
+if [ -z "${PACK:-}" ]; then
+  if [ -e "$SCRIPT_DIR/Qwen4-35B-A3B-NVFP4.basalt" ]; then
+    PACK="$SCRIPT_DIR/Qwen4-35B-A3B-NVFP4.basalt"
+  else
+    PACK="$SCRIPT_DIR/Qwen4-35B-A3B-RadixArk-NVFP4.basalt"
+  fi
+fi
 ALIAS="${ALIAS:-Qwen4-35B-A3B-Basalt}"
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8000}"
@@ -25,6 +32,10 @@ SPEC="${SPEC:-8}"
 MAX_RUNNING="${MAX_RUNNING:-16}"
 PREFILL="${PREFILL:-32768}"
 PLE_IO="${PLE_IO:-ram}"
+CONV_CACHE_MIB="${CONV_CACHE_MIB:-8192}"
+CONV_CACHE_EVICTION="${CONV_CACHE_EVICTION:-value}"
+PROMPT_CACHE_ROOT="${PROMPT_CACHE_ROOT:-1024}"
+VISION="${VISION:-dynamic}"
 PIDFILE="$SCRIPT_DIR/logs/basalt.pid"
 LOG="$SCRIPT_DIR/logs/serve.log"
 
@@ -34,7 +45,7 @@ if [ ! -x "$BASALT" ]; then
   echo "ERROR: basalt binary not found at $BASALT (run ./build.sh first)" >&2
   exit 1
 fi
-if [ ! -f "$PACK" ]; then
+if [ ! -e "$PACK" ]; then
   echo "ERROR: packed model not found at $PACK (run ./build.sh first)" >&2
   exit 1
 fi
@@ -58,8 +69,15 @@ ARGS=(
   --max-running "$MAX_RUNNING"
   --prefill "$PREFILL"
   --ple-io "$PLE_IO"
+  --prompt-cache-root "$PROMPT_CACHE_ROOT"
 )
 [ "$DRAFTER" = "mtp" ] && ARGS+=(--spec "$SPEC")
+if [ "$CONV_CACHE_MIB" -gt 0 ] 2>/dev/null; then
+  ARGS+=(--conversation-cache-mib "$CONV_CACHE_MIB" --conversation-cache-eviction "$CONV_CACHE_EVICTION")
+fi
+if [ "$VISION" != "off" ] && [ -n "$VISION" ]; then
+  ARGS+=(--vision "$VISION")
+fi
 if [ -n "${EXTRA_ARGS:-}" ]; then
   read -r -a EX <<< "$EXTRA_ARGS"
   ARGS+=(${EX[@]+"${EX[@]}"})
@@ -67,7 +85,7 @@ fi
 
 nohup "$BASALT" "${ARGS[@]}" > "$LOG" 2>&1 < /dev/null &
 echo $! > "$PIDFILE"
-echo "starting basalt (PID $(cat "$PIDFILE"), alias=$ALIAS, drafter=$DRAFTER, kv=$KV, ctx=$CONTEXT, prefill=$PREFILL, ple-io=$PLE_IO) on http://${HOST}:${PORT}/v1 ..."
+echo "starting basalt (PID $(cat "$PIDFILE"), alias=$ALIAS, drafter=$DRAFTER, kv=$KV, ctx=$CONTEXT, prefill=$PREFILL, ple-io=$PLE_IO, cache=${CONV_CACHE_MIB}MiB/${CONV_CACHE_EVICTION}, vision=$VISION) on http://${HOST}:${PORT}/v1 ..."
 
 CHECK_HOST="$HOST"
 [ "$CHECK_HOST" = "0.0.0.0" ] && CHECK_HOST="127.0.0.1"
