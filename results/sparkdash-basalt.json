@@ -1,20 +1,63 @@
 {
   "hardware": "1x NVIDIA DGX Spark (GB10, sm_121, 128 GB unified LPDDR5X, 273 GB/s)",
-  "date": "2026-12-07",
-  "engine": "Basalt v0.7.1+ (jesdga95/basalt @ 8935b540, -DBASALT_MODELS=qwen4exp, sm_121)",
+  "date": "2026-12-20",
+  "engine": "Basalt v0.10.0 (jesdga95/basalt @ a4cfc94f, official linux-arm64 release archive, sm_121)",
   "checkpoint": "jesdga/Qwen4-35B-A3B-Basalt (GPTQ error-feedback NVFP4, dense_i8, hc_fp8, head_i8, signed least-squares IQ4_NL PLE, 32.0 GiB)",
   "drafter_embedded": "RadixArk/Qwen4-35B-A3B-Dflash2 + built-in MTP (--spec 8)",
-  "kv_cache": "int8",
+  "kv_cache": "int8 (default) and nvfp4 (fast prefill / 2x smaller KV)",
   "max_context": 262144,
   "prefill_chunk": 32768,
   "ple_io": "ram (GPU-driver hugepage pinned)",
   "conversation_cache": "8192 MiB, eviction=value, prompt_cache_root=1024",
-  "vision": "dynamic (verified live; zero idle VRAM overhead)",
+  "vision": "dynamic + media-cache (verified live; zero idle VRAM overhead)",
   "sampling": { "temperature": 1.0, "top_p": 0.95, "top_k": 20, "thinking": true },
   "sparkdash": {
-    "basalt_v071_dflash2": {
+    "basalt_v010_dflash2_int8": {
+      "engine": "Basalt v0.10.0 (a4cfc94f)",
+      "pack": "jesdga/Qwen4-35B-A3B-Basalt (NVFP4, 32.0 GiB)",
+      "kv_cache": "int8",
+      "prefill_cold_pf32k": {
+        "8k":  { "prompt_tokens": 8241,  "prefill_tps": 7378.5, "peak_tps": 7465.1, "ttft_s": 1.18, "cached_tokens": 0, "samples": "3/3" },
+        "16k": { "prompt_tokens": 16433, "prefill_tps": 7092.4, "peak_tps": 7129.1, "ttft_s": 2.39, "cached_tokens": 0, "samples": "3/3" },
+        "32k": { "prompt_tokens": 32819, "prefill_tps": 6995.3, "peak_tps": 7024.4, "ttft_s": 4.80, "cached_tokens": 0, "samples": "3/3" },
+        "64k": { "prompt_tokens": 65587, "prefill_tps": 6717.4, "peak_tps": 6760.1, "ttft_s": 9.86, "cached_tokens": 0, "samples": "2/2" }
+      },
+      "decode_prose_512tok": {
+        "c1": { "aggregate_tps": 120.5, "stream_tps": 120.5, "ttft_ms": 62.0 },
+        "c4": { "aggregate_tps": 268.0, "stream_tps": 72.1,  "ttft_ms": 337.3 },
+        "c8": { "aggregate_tps": 383.8, "stream_tps": 49.9,  "ttft_ms": 369.8 }
+      },
+      "decode_code_512tok": {
+        "c1": { "aggregate_tps": 219.7, "stream_tps": 219.7, "ttft_ms": 167.4 },
+        "c4": { "aggregate_tps": 344.2, "stream_tps": 104.6, "ttft_ms": 440.9 },
+        "c8": { "aggregate_tps": 427.8, "stream_tps": 64.1,  "ttft_ms": 830.5 }
+      }
+    },
+    "basalt_v010_dflash2_nvfp4": {
+      "engine": "Basalt v0.10.0 (a4cfc94f)",
+      "pack": "jesdga/Qwen4-35B-A3B-Basalt (NVFP4, 32.0 GiB)",
+      "kv_cache": "nvfp4",
+      "prefill_cold_pf32k": {
+        "8k":  { "prompt_tokens": 8238,  "prefill_tps": 7722.2, "peak_tps": 7772.5, "ttft_s": 1.13, "cached_tokens": 0, "samples": "3/3" },
+        "16k": { "prompt_tokens": 16433, "prefill_tps": 7746.7, "peak_tps": 7750.4, "ttft_s": 2.19, "cached_tokens": 0, "samples": "3/3" },
+        "32k": { "prompt_tokens": 32819, "prefill_tps": 7606.2, "peak_tps": 7723.8, "ttft_s": 4.39, "cached_tokens": 0, "samples": "3/3" },
+        "64k": { "prompt_tokens": 65585, "prefill_tps": 7484.2, "peak_tps": 7596.0, "ttft_s": 8.87, "cached_tokens": 0, "samples": "2/2" }
+      },
+      "decode_prose_512tok": {
+        "c1": { "aggregate_tps": 121.3, "stream_tps": 121.3, "ttft_ms": 93.7 },
+        "c4": { "aggregate_tps": 267.6, "stream_tps": 70.8,  "ttft_ms": 532.8 },
+        "c8": { "aggregate_tps": 359.5, "stream_tps": 50.2,  "ttft_ms": 404.2 }
+      },
+      "decode_code_512tok": {
+        "c1": { "aggregate_tps": 210.7, "stream_tps": 210.7, "ttft_ms": 167.1 },
+        "c4": { "aggregate_tps": 329.4, "stream_tps": 97.8,  "ttft_ms": 414.2 },
+        "c8": { "aggregate_tps": 432.1, "stream_tps": 63.2,  "ttft_ms": 739.1 }
+      }
+    },
+    "basalt_v071_dflash2_historical": {
       "engine": "Basalt v0.7.1+ (8935b540)",
       "pack": "jesdga/Qwen4-35B-A3B-Basalt (32.0 GiB)",
+      "kv_cache": "int8",
       "prefill_cold_pf32k": {
         "8k":  { "prompt_tokens": 8245,  "prefill_tps": 6858.8, "ttft_s": 1.23, "cached_tokens": 0, "samples": "3/3" },
         "16k": { "prompt_tokens": 16433, "prefill_tps": 6826.9, "ttft_s": 2.45, "cached_tokens": 0, "samples": "3/3" },

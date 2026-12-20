@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Start Qwen4-35B-A3B (Basalt v0.7.1+, 8935b540, native sm_121 CUDA engine) on 1x NVIDIA DGX Spark (GB10).
+# Start Qwen4-35B-A3B (Basalt v0.10.0, a4cfc94f, native sm_121 CUDA engine) on 1x NVIDIA DGX Spark (GB10).
 #
 # Usage:
-#   ./start.sh                                 # http://127.0.0.1:8000/v1 (DFlash2, int8 KV, 262K ctx, prefill=32768, ple-io=ram, 8 GiB value cache, vision=dynamic)
+#   ./start.sh                                 # http://127.0.0.1:8000/v1 (DFlash2, int8 KV, 262K ctx, prefill=32768, ple-io=ram, 8 GiB value cache, vision=dynamic + media-cache)
+#   KV=nvfp4 ./start.sh                        # 4-bit NVFP4 KV cache (+500 tok/s cold prefill, 2x smaller KV footprint)
+#   PACK_QUANT=mxfp8 ./start.sh                # serve the 57.6 GiB MXFP8 pack (if downloaded via PACK_QUANT=mxfp8 ./build.sh)
 #   DRAFTER=mtp ./start.sh                     # switch to built-in MTP (--spec 8 + draft vocab)
 #   PLE_IO=direct ./start.sh                   # stream PLE table from NVMe instead of pinning 10.7 GiB in RAM
 #   VISION=off ./start.sh                      # disable dynamic vision encoder
@@ -12,21 +14,28 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export PATH="$SCRIPT_DIR/venv/bin:$PATH"
+BASALT_DIR="${BASALT_DIR:-$SCRIPT_DIR/basalt}"
+BASALT="${BASALT_BIN:-$BASALT_DIR/bin/basalt}"
 
-BASALT="${BASALT_BIN:-$SCRIPT_DIR/basalt/bin/basalt}"
+PACK_QUANT="${PACK_QUANT:-nvfp4}"
 if [ -z "${PACK:-}" ]; then
-  if [ -e "$SCRIPT_DIR/Qwen4-35B-A3B-NVFP4.basalt" ]; then
+  if [ "$PACK_QUANT" = "mxfp8" ] && [ -e "$SCRIPT_DIR/Qwen4-35B-A3B-MXFP8.basalt" ]; then
+    PACK="$SCRIPT_DIR/Qwen4-35B-A3B-MXFP8.basalt"
+  elif [ -e "$SCRIPT_DIR/Qwen4-35B-A3B-NVFP4.basalt" ]; then
     PACK="$SCRIPT_DIR/Qwen4-35B-A3B-NVFP4.basalt"
+  elif [ -e "$SCRIPT_DIR/Qwen4-35B-A3B-MXFP8.basalt" ]; then
+    PACK="$SCRIPT_DIR/Qwen4-35B-A3B-MXFP8.basalt"
   else
     PACK="$SCRIPT_DIR/Qwen4-35B-A3B-RadixArk-NVFP4.basalt"
   fi
 fi
+
 ALIAS="${ALIAS:-Qwen4-35B-A3B-Basalt}"
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8000}"
 CONTEXT="${CONTEXT:-262144}"
 KV="${KV:-int8}"
+KV_POOL="${KV_POOL:-on}"
 DRAFTER="${DRAFTER:-dflash2}"
 SPEC="${SPEC:-8}"
 MAX_RUNNING="${MAX_RUNNING:-16}"
@@ -36,6 +45,7 @@ CONV_CACHE_MIB="${CONV_CACHE_MIB:-8192}"
 CONV_CACHE_EVICTION="${CONV_CACHE_EVICTION:-value}"
 PROMPT_CACHE_ROOT="${PROMPT_CACHE_ROOT:-1024}"
 VISION="${VISION:-dynamic}"
+MEDIA_CACHE="${MEDIA_CACHE:-1}"
 PIDFILE="$SCRIPT_DIR/logs/basalt.pid"
 LOG="$SCRIPT_DIR/logs/serve.log"
 
@@ -71,12 +81,16 @@ ARGS=(
   --ple-io "$PLE_IO"
   --prompt-cache-root "$PROMPT_CACHE_ROOT"
 )
+[ "$KV_POOL" != "on" ] && [ -n "$KV_POOL" ] && ARGS+=(--kv-pool "$KV_POOL")
 [ "$DRAFTER" = "mtp" ] && ARGS+=(--spec "$SPEC")
 if [ "$CONV_CACHE_MIB" -gt 0 ] 2>/dev/null; then
   ARGS+=(--conversation-cache-mib "$CONV_CACHE_MIB" --conversation-cache-eviction "$CONV_CACHE_EVICTION")
 fi
 if [ "$VISION" != "off" ] && [ -n "$VISION" ]; then
   ARGS+=(--vision "$VISION")
+  if [ "$VISION" = "dynamic" ] && [ "$MEDIA_CACHE" = "1" ]; then
+    ARGS+=(--media-cache)
+  fi
 fi
 if [ -n "${EXTRA_ARGS:-}" ]; then
   read -r -a EX <<< "$EXTRA_ARGS"
@@ -85,7 +99,7 @@ fi
 
 nohup "$BASALT" "${ARGS[@]}" > "$LOG" 2>&1 < /dev/null &
 echo $! > "$PIDFILE"
-echo "starting basalt (PID $(cat "$PIDFILE"), alias=$ALIAS, drafter=$DRAFTER, kv=$KV, ctx=$CONTEXT, prefill=$PREFILL, ple-io=$PLE_IO, cache=${CONV_CACHE_MIB}MiB/${CONV_CACHE_EVICTION}, vision=$VISION) on http://${HOST}:${PORT}/v1 ..."
+echo "starting basalt ($( "$BASALT" --version 2>/dev/null || echo v0.10.0 ), PID $(cat "$PIDFILE"), alias=$ALIAS, drafter=$DRAFTER, kv=$KV, ctx=$CONTEXT, prefill=$PREFILL, ple-io=$PLE_IO, cache=${CONV_CACHE_MIB}MiB/${CONV_CACHE_EVICTION}, vision=$VISION, media-cache=$MEDIA_CACHE) on http://${HOST}:${PORT}/v1 ..."
 
 CHECK_HOST="$HOST"
 [ "$CHECK_HOST" = "0.0.0.0" ] && CHECK_HOST="127.0.0.1"

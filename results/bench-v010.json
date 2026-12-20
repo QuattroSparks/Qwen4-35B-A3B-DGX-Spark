@@ -1,0 +1,79 @@
+{
+  "hardware": "1x NVIDIA DGX Spark (GB10, sm_121, 128 GB unified LPDDR5X, 273 GB/s)",
+  "date": "2026-12-20",
+  "engine": "Basalt v0.10.0 (jesdga95/basalt @ a4cfc94f, official linux-arm64 release archive, sm_121)",
+  "pack": "jesdga/Qwen4-35B-A3B-Basalt (Qwen4-35B-A3B-NVFP4.basalt, 32.0 GiB)",
+  "memory_footprint": {
+    "weights_total_loaded_gib": 47.2,
+    "weights_cuda0_gib": 19.1,
+    "weights_ram_gib": 17.4,
+    "ple_iq4nl_ram_gib": 10.7,
+    "kv_pool_int8_elastic_max_gib": 47.3,
+    "kv_pool_nvfp4_elastic_max_gib": 28.6,
+    "kv_pool_ceiling_tokens": 4194304,
+    "conversation_cache_mib": 8192,
+    "ram_available_int8_gib": 58,
+    "ram_available_nvfp4_gib": 59,
+    "load_time_s": 13.8
+  },
+  "sparkdash_native_v010": {
+    "kv_int8": {
+      "decode_prose_512tok": {
+        "c1": { "aggregate_tps": 120.5, "stream_tps": 120.5, "ttft_ms": 62.0 },
+        "c4": { "aggregate_tps": 268.0, "stream_tps": 72.1,  "ttft_ms": 337.3 },
+        "c8": { "aggregate_tps": 383.8, "stream_tps": 49.9,  "ttft_ms": 369.8 }
+      },
+      "decode_code_512tok": {
+        "c1": { "aggregate_tps": 219.7, "stream_tps": 219.7, "ttft_ms": 167.4 },
+        "c4": { "aggregate_tps": 344.2, "stream_tps": 104.6, "ttft_ms": 440.9 },
+        "c8": { "aggregate_tps": 427.8, "stream_tps": 64.1,  "ttft_ms": 830.5 }
+      },
+      "prefill_cold_pf32k": {
+        "8k":  { "prompt_tokens": 8241,  "prefill_tps": 7378.5, "peak_tps": 7465.1, "ttft_s": 1.18, "cached_tokens": 0 },
+        "16k": { "prompt_tokens": 16433, "prefill_tps": 7092.4, "peak_tps": 7129.1, "ttft_s": 2.39, "cached_tokens": 0 },
+        "32k": { "prompt_tokens": 32819, "prefill_tps": 6995.3, "peak_tps": 7024.4, "ttft_s": 4.80, "cached_tokens": 0 },
+        "64k": { "prompt_tokens": 65587, "prefill_tps": 6717.4, "peak_tps": 6760.1, "ttft_s": 9.86, "cached_tokens": 0 }
+      }
+    },
+    "kv_nvfp4": {
+      "decode_prose_512tok": {
+        "c1": { "aggregate_tps": 121.3, "stream_tps": 121.3, "ttft_ms": 93.7 },
+        "c4": { "aggregate_tps": 267.6, "stream_tps": 70.8,  "ttft_ms": 532.8 },
+        "c8": { "aggregate_tps": 359.5, "stream_tps": 50.2,  "ttft_ms": 404.2 }
+      },
+      "decode_code_512tok": {
+        "c1": { "aggregate_tps": 210.7, "stream_tps": 210.7, "ttft_ms": 167.1 },
+        "c4": { "aggregate_tps": 329.4, "stream_tps": 97.8,  "ttft_ms": 414.2 },
+        "c8": { "aggregate_tps": 432.1, "stream_tps": 63.2,  "ttft_ms": 739.1 }
+      },
+      "prefill_cold_pf32k": {
+        "8k":  { "prompt_tokens": 8238,  "prefill_tps": 7722.2, "peak_tps": 7772.5, "ttft_s": 1.13, "cached_tokens": 0 },
+        "16k": { "prompt_tokens": 16433, "prefill_tps": 7746.7, "peak_tps": 7750.4, "ttft_s": 2.19, "cached_tokens": 0 },
+        "32k": { "prompt_tokens": 32819, "prefill_tps": 7606.2, "peak_tps": 7723.8, "ttft_s": 4.39, "cached_tokens": 0 },
+        "64k": { "prompt_tokens": 65585, "prefill_tps": 7484.2, "peak_tps": 7596.0, "ttft_s": 8.87, "cached_tokens": 0 }
+      }
+    }
+  },
+  "optional_prefill_patch_basalt_bench": {
+    "patch": "patches/owen-moe-fused-combine.patch",
+    "env": "BASALT_FUSED_MOE_COMBINE=bf16",
+    "command_flags": "--drafter dflash2 --ple-io ram --prefill 32768 -p 8192,16384,32768",
+    "kv_int8": {
+      "stock_engine_tps":   { "pp8192": 7821, "pp16384": 6607, "pp32768": 6348 },
+      "patched_engine_tps": { "pp8192": 8032, "pp16384": 6705, "pp32768": 6519 },
+      "delta_tps":          { "pp8192": 211,  "pp16384": 98,   "pp32768": 171 }
+    },
+    "kv_nvfp4": {
+      "stock_engine_tps":   { "pp8192": 7933, "pp16384": 7130, "pp32768": 6983 },
+      "patched_engine_tps": { "pp8192": 8102, "pp16384": 7292, "pp32768": 7268 },
+      "delta_tps":          { "pp8192": 169,  "pp16384": 162,  "pp32768": 285 }
+    },
+    "kld_agreement_16k_4tok_vs_stock": {
+      "tool": "tools/distribution_agreement.py",
+      "mean_kld": 0.008959,
+      "max_kld": 0.02272,
+      "same_argmax": "4/4 (100.0%)",
+      "shared_top20_mean": 16.2
+    }
+  }
+}

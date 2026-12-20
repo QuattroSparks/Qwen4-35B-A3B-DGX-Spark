@@ -1,4 +1,8 @@
 basalt/
+basalt.prev/
+downloads/
+.basalt-release-tmp/
+.pack-tmp/
 venv/
 logs/
 undo/
